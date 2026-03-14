@@ -1,235 +1,202 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-br">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Extrator Shopee Mobile - FINAL</title>
-
+<title>Mini App Shopee 3.0</title>
 <style>
 body{
-  font-family: Arial;
-  background: #ffe6cc;
-  margin:0;
-  padding:15px;
+    font-family:Arial;
+    background:#f4f6fb;
+    padding:20px;
 }
 .container{
-  max-width:600px;
-  margin:auto;
+    max-width:850px;
+    margin:auto;
 }
 h1{
-  text-align:center;
-  color:#ff4500;
-  font-size:1.8em;
+    text-align:center;
+    color:#ff5a00;
 }
 .card{
-  background:white;
-  padding:15px;
-  margin-top:20px;
-  border-radius:15px;
-  box-shadow:0 4px 10px rgba(0,0,0,0.1);
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    margin-top:15px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.1);
 }
 textarea{
-  width:100%;
-  height:150px;
-  padding:12px;
-  border-radius:10px;
-  border:1px solid #ddd;
-  resize:none;
-  font-size:15px;
+    width:100%;
+    height:140px;
+    margin-top:10px;
+    padding:10px;
+    border-radius:6px;
+    border:1px solid #ccc;
 }
 button{
-  background:#ff4500;
-  border:none;
-  color:white;
-  padding:12px 18px;
-  border-radius:10px;
-  cursor:pointer;
-  margin-top:10px;
-  margin-right:6px;
-  font-weight:bold;
-  font-size:15px;
+    width:100%;
+    padding:12px;
+    margin-top:8px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
 }
-button:hover{
-  background:#e03e00;
+.extrair{background:#ff5a00;color:white;}
+.lote{background:#6c63ff;color:white;}
+.copiar{background:#25D366;color:white;}
+.abrir{background:#128C7E;color:white;}
+.limpar{background:#999;color:white;}
+.produto{
+    border:1px solid #eee;
+    padding:15px;
+    border-radius:8px;
+    margin-top:10px;
 }
-.resultado{
-  margin-top:20px;
-}
-.bloco{
-  background:#fff4e6;
-  border-left:6px solid #ff4500;
-  padding:15px;
-  margin-top:15px;
-  border-radius:12px;
-  white-space:pre-line;
-  box-shadow:0 2px 5px rgba(0,0,0,0.08);
-  position:relative;
-}
-.linha-botoes{
-  margin-top:10px;
-}
-.contador{
-  font-weight:bold;
-  color:#ff4500;
-  margin-top:5px;
+img{
+    max-width:100%;
+    border-radius:6px;
+    margin-bottom:10px;
 }
 </style>
 </head>
-
 <body>
 <div class="container">
-<h1>🛒 Extrator Shopee Mobile - FINAL</h1>
+<h1>Mini App Shopee 3.0</h1>
 
 <div class="card">
-<h3>1️⃣ Cole as mensagens do grupo</h3>
-<textarea id="mensagens" placeholder="Cole aqui..."></textarea>
-<div class="linha-botoes">
-<button onclick="extrair()">Extrair Links Shopee</button>
-<button onclick="limpar()">🧹 Limpar Tudo</button>
-</div>
-<div class="contador" id="contadorLinks"></div>
+Cole mensagens do WhatsApp
+<textarea id="entrada"></textarea>
+<button class="extrair" onclick="extrair()">Extrair links</button>
+<button class="limpar" onclick="limparTudo()">Limpar tudo</button>
+<p id="contador"></p>
 </div>
 
 <div class="card">
-<h3>2️⃣ Links Shopee encontrados</h3>
-<textarea id="linksExtraidos" placeholder="Links aparecerão aqui..."></textarea>
-<div class="linha-botoes">
-<button onclick="copiarLinks()">📋 Copiar Links</button>
-</div>
+Links encontrados
+<textarea id="links" readonly></textarea>
+<div id="lotes"></div>
 </div>
 
 <div class="card">
-<h3>3️⃣ Cole os links afiliados</h3>
-<textarea id="linksAfiliados" placeholder="Cole seus links de afiliado..."></textarea>
-<div class="linha-botoes">
-<button onclick="reconstruir()">Gerar Mensagens</button>
-<button onclick="copiarTodasMensagens()">📦 Copiar Todas Mensagens</button>
-</div>
+Cole links afiliados do lote
+<textarea id="linksAfiliados"></textarea>
+<button class="extrair" onclick="gerar()">Gerar mensagens</button>
+<button class="limpar" onclick="limparAfiliados()">Limpar afiliados (próximo lote)</button>
 </div>
 
-<div class="card resultado">
-<h3>4️⃣ Mensagens prontas</h3>
 <div id="resultado"></div>
-</div>
 </div>
 
 <script>
-let produtos=[];
+let links=[]
+let mensagens=[]
+let imagens=[]
+let mensagensGeradas=[]
+let loteAtivo=0
 
 function extrair(){
-    let texto=document.getElementById("mensagens").value;
-    produtos=[];
-    
-    // Separar todas as mensagens com timestamp [DD/MM, HH:MM]
-    let blocos = texto.match(/\[\d{2}\/\d{2},\s\d{2}:\d{2}\].*?(?=(\[\d{2}\/\d{2},\s\d{2}:\d{2}\])|$)/gs);
-    if(!blocos) {
-        alert("Nenhuma mensagem detectada.");
-        return;
-    }
-
+    let texto=document.getElementById("entrada").value
+    texto=texto.replace(/\u200B/g,'')
+    links=[]
+    mensagens=[]
+    imagens=[]
+    let blocos=texto.split(/\[\d{1,2}\/\d{1,2},\s*\d{1,2}:\d{2}\]/)
     blocos.forEach(bloco=>{
-        bloco = bloco.replace(/^\[\d{2}\/\d{2},\s\d{2}:\d{2}\]\s*/, "");
-        bloco = bloco.replace(/^\s*\+?\d[\d\s()-]*:\s*/,"");
-
-        let regex=/(https?:\/\/[^\s]+)/g;
-        let links=bloco.match(regex);
-        if(!links) return;
-
-        for(let link of links){
-            // Remove números do início do link (1. 2. etc)
-            link = link.replace(/^\d+\.\s*/, "");
-
-            if(link.includes("shopee.com.br") && !link.toLowerCase().includes("/li") && !link.toLowerCase().includes("/cupom") && !link.toLowerCase().includes("/promo")){
-                let mensagemProduto = bloco.split("\n").filter(linha=>{
-                    return !linha.toLowerCase().includes("use o cupom") &&
-                           !linha.toLowerCase().includes("resgate o cupom") &&
-                           !linha.toLowerCase().includes("🎟️");
-                }).join("\n");
-                produtos.push({mensagem:mensagemProduto.trim(), link:link});
-                break;
-            }
+        let link=bloco.match(/https:\/\/s\.shopee\.com\.br\/[A-Za-z0-9]+/)
+        if(link){
+            links.push(link[0])
+            let msg=bloco
+                .replace(/\+?\d.*?:/,"")
+                .replace(/https?:\/\/\S+/g,"")
+                .replace(/compre aqui:?/gi,"")
+                .trim()
+            mensagens.push(msg)
+            let img=bloco.match(/https?:\/\/.*\.(jpg|jpeg|png)/)
+            imagens.push(img?img[0]:"")
         }
-    });
-
-    let listaLinks=produtos.map(p=>p.link);
-    document.getElementById("linksExtraidos").value=listaLinks.join("\n");
-    document.getElementById("contadorLinks").innerText=`Links Shopee encontrados: ${listaLinks.length}`;
+    })
+    document.getElementById("links").value=links.join("\n")
+    document.getElementById("contador").innerText=links.length+" links encontrados"
+    gerarLotes()
 }
 
-function copiarLinks(){
-    let texto=document.getElementById("linksExtraidos").value;
-    let temp=document.createElement("textarea");
-    temp.value=texto;
-    document.body.appendChild(temp);
-    temp.select();
-    document.execCommand("copy");
-    document.body.removeChild(temp);
-    alert("Links copiados!");
+function gerarLotes(){
+    let area=document.getElementById("lotes")
+    area.innerHTML=""
+    for(let i=0;i<links.length;i+=5){
+        let lote=links.slice(i,i+5)
+        let numero=i/5
+        let btn=document.createElement("button")
+        btn.className="lote"
+        btn.innerText="Copiar lote "+(numero+1)
+        btn.onclick=function(){
+            loteAtivo=numero
+            copiarTexto(lote.join("\n"))
+            alert("Lote "+(numero+1)+" copiado")
+        }
+        area.appendChild(btn)
+    }
 }
 
-function reconstruir(){
-    let afiliados=document.getElementById("linksAfiliados").value.split("\n");
-    let resultado=document.getElementById("resultado");
-    resultado.innerHTML="";
-
-    produtos.forEach((produto,i)=>{
-        if(!afiliados[i]) return;
-        let linkAfiliado=afiliados[i].trim();
-        linkAfiliado = linkAfiliado.replace(/^\d+\.\s*/, ""); // remove número do início
-
-        let mensagemSemLinks = produto.mensagem.replace(/https?:\/\/[^\s]+/g,"").trim();
-        let novaMensagem = mensagemSemLinks + "\n\n" + linkAfiliado;
-
-        let div=document.createElement("div");
-        div.className="bloco";
-
-        let texto=document.createElement("pre");
-        texto.innerText=novaMensagem;
-        texto.style.whiteSpace="pre-wrap";
-
-        let botao=document.createElement("button");
-        botao.innerText="📋 Copiar mensagem";
-        botao.onclick=function(){
-            let temp=document.createElement("textarea");
-            temp.value=novaMensagem;
-            document.body.appendChild(temp);
-            temp.select();
-            document.execCommand("copy");
-            document.body.removeChild(temp);
-            alert("Mensagem copiada!");
-        };
-
-        div.appendChild(texto);
-        div.appendChild(botao);
-        resultado.appendChild(div);
-    });
+function gerar(){
+    let afiliados=document.getElementById("linksAfiliados").value.split("\n").filter(l=>l.trim()!="")
+    let inicio=loteAtivo*5
+    mensagensGeradas=[]
+    let html=""
+    afiliados.forEach((link,i)=>{
+        link=link.replace(/^\d+\.\s*/,"").trim()
+        let msg=mensagens[inicio+i]+"\n\n"+link
+        mensagensGeradas.push(msg)
+        let img=imagens[inicio+i]
+        html+=`
+        <div class="produto">
+            ${img?`<img src="${img}">`:""}
+            ${msg.replace(/\n/g,"<br>")}
+            <button class="copiar" onclick="copiarMensagem(${i})">Copiar mensagem</button>
+            <button class="abrir" onclick="abrirWhats(${i})">Abrir no WhatsApp</button>
+        </div>
+        `
+    })
+    document.getElementById("resultado").innerHTML=html
 }
 
-function copiarTodasMensagens(){
-    let resultado=document.getElementById("resultado");
-    if(!resultado) return;
-    let todasMensagens=[];
-    resultado.querySelectorAll(".bloco pre").forEach(pre=>{
-        todasMensagens.push(pre.innerText);
-    });
-    let temp=document.createElement("textarea");
-    temp.value=todasMensagens.join("\n\n"); // sem números
-    document.body.appendChild(temp);
-    temp.select();
-    document.execCommand("copy");
-    document.body.removeChild(temp);
-    alert("Todas as mensagens copiadas!");
+function copiarTexto(texto){
+    let temp=document.createElement("textarea")
+    temp.value=texto
+    document.body.appendChild(temp)
+    temp.select()
+    document.execCommand("copy")
+    document.body.removeChild(temp)
 }
 
-function limpar(){
-    document.getElementById("mensagens").value="";
-    document.getElementById("linksExtraidos").value="";
-    document.getElementById("linksAfiliados").value="";
-    document.getElementById("resultado").innerHTML="";
-    document.getElementById("contadorLinks").innerText="";
-    produtos=[];
+function copiarMensagem(i){
+    copiarTexto(mensagensGeradas[i])
+}
+
+function abrirWhats(i){
+    let link="https://chat.whatsapp.com/Ef06vIRcE9J0hnDkPCD4k3?mode=gi_t"
+    let msg=mensagensGeradas[i]
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}&app_absent=0`, '_blank')
+}
+
+function limparAfiliados(){
+    document.getElementById("linksAfiliados").value=""
+    document.getElementById("resultado").innerHTML=""
+    mensagensGeradas=[]
+}
+
+function limparTudo(){
+    document.getElementById("entrada").value=""
+    document.getElementById("links").value=""
+    document.getElementById("linksAfiliados").value=""
+    document.getElementById("resultado").innerHTML=""
+    document.getElementById("lotes").innerHTML=""
+    document.getElementById("contador").innerText=""
+    links=[]
+    mensagens=[]
+    imagens=[]
+    mensagensGeradas=[]
 }
 </script>
-
 </body>
 </html>
